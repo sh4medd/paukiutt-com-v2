@@ -1,0 +1,166 @@
+/* src/components/CanScene.css */
+
+/* ---------- Aura detrás de la lata ----------
+   Un resplandor que "respira" y dos ondas que salen de la lata, para que se
+   note que ahí se toca. Solo anima transform/opacity (barato en celular). Al
+   abrir la lata se desvanece junto con el letrero. */
+
+.pk-aura {
+  /* --aura: resplandor (más grande que la lata para que asome alrededor);
+     --ring: tamaño de las ondas */
+  --aura: min(150vw, 105vh);
+  --ring: min(92vw, 70vh);
+  overflow: hidden;
+}
+
+@supports (height: 1dvh) {
+  .pk-aura {
+    --aura: min(150vw, 105dvh);
+    --ring: min(92vw, 70dvh);
+  }
+}
+
+.pk-aura__glow,
+.pk-aura__ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--ring);
+  height: var(--ring);
+  margin: calc(var(--ring) / -2) 0 0 calc(var(--ring) / -2);
+  border-radius: 50%;
+}
+
+.pk-aura__glow {
+  width: var(--aura);
+  height: var(--aura);
+  margin: calc(var(--aura) / -2) 0 0 calc(var(--aura) / -2);
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(255, 244, 170, 0.95) 22%,
+    rgba(255, 228, 120, 0.6) 34%,
+    rgba(255, 235, 245, 0.3) 46%,
+    rgba(255, 235, 245, 0) 62%
+  );
+  animation:
+    pk-aura-in 1.2s ease 0.3s backwards,
+    pk-aura-breathe 2.4s ease-in-out 1.5s infinite;
+}
+
+/* ondas: un aro blanco que crece desde la lata y se desvanece */
+.pk-aura__ring {
+  border: 3px solid rgba(255, 255, 255, 0.95);
+  opacity: 0;
+  animation: pk-aura-ripple 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) 1.5s infinite;
+}
+
+.pk-aura__ring--2 {
+  animation-delay: 2.7s;
+}
+
+@keyframes pk-aura-in {
+  from { opacity: 0; transform: scale(0.6); }
+}
+
+@keyframes pk-aura-breathe {
+  0%, 100% { opacity: 0.75; transform: scale(0.92); }
+  50%      { opacity: 1;    transform: scale(1.05); }
+}
+
+@keyframes pk-aura-ripple {
+  0%   { opacity: 0;   transform: scale(0.45); }
+  15%  { opacity: 0.9; }
+  100% { opacity: 0;   transform: scale(1.1); }
+}
+
+/* detrás del selector de idioma todavía no se ve: espera en pausa */
+[inert] .pk-aura__glow,
+[inert] .pk-aura__ring {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-aura__glow {
+    animation: pk-aura-in 0.3s ease backwards;
+  }
+  .pk-aura__ring {
+    display: none;
+  }
+}
+
+/* Flechita del letrero "Toca la lata" que apunta hacia abajo */
+.pk-hint__arrow {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-left: 0.25em;
+  vertical-align: -0.08em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Controles de teclado (invisibles hasta recibir foco) ---------- */
+
+.pk-kbd {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  left: calc(env(safe-area-inset-left, 0px) + 12px);
+  z-index: 6;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.pk-kbd ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* Visualmente escondido mientras ningún control tiene el foco */
+.pk-kbd:not(:focus-within) {
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pk-kbd a,
+.pk-kbd button {
+  display: inline-block;
+  margin: 0;
+  padding: 0.3em 0.6em;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pk-kbd a:focus-visible,
+.pk-kbd button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 0;
+  box-shadow: 0 0 0 6px #000;
+}
+
+.pk-kbd__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,594 @@
+/* src/components/PressOverlay.css
+   El menú (el que abre el pescado dorado): fondo de pasto y un collage con el disco (Book me), el letrero "Book me", la pistola (la
+   pared grafiteada), el ojo (flyers), la boca (about me), el mini video y el
+   carrusel de fotos abajo.
+   - entra: un disco (cd.webp) nace en el pescado, gira y crece hasta cubrir la
+     pantalla; luego "entramos" por su agujero y el pasto se revela por dentro
+     (el menú y el disco comparten duración y curvas para ir sincronizados).
+     Después cada pieza del collage salta a su lugar y el carrusel sube.
+     --in-total = duración total, --in-delay = cuándo empieza la fase 2.
+   - sale: todo se encoge y el menú se cierra de vuelta hacia el pescado. */
+
+.pk-press {
+  /* Alto del carrusel: depende del alto VISIBLE de la pantalla (dvh = sin
+     las barras del navegador; vh queda de respaldo para navegadores viejos). */
+  --carousel-h: clamp(110px, 16vh, 170px);
+  /* el carrusel queda arriba de la barra de inicio del iPhone; el pasto sí
+     llega hasta el borde */
+  box-sizing: border-box;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  touch-action: manipulation;
+  animation: pk-press-reveal var(--in-total, 1600ms) linear backwards;
+}
+
+@supports (height: 1dvh) {
+  .pk-press {
+    --carousel-h: clamp(110px, 16dvh, 170px);
+  }
+}
+
+.pk-press.is-closing {
+  animation: pk-press-hide var(--out) cubic-bezier(0.65, 0, 0.35, 1) 0.1s forwards;
+}
+
+/* El foco entra al diálogo al abrir (teclado); sin contorno en el contenedor */
+.pk-press:focus {
+  outline: none;
+}
+
+/* ---------- fondo de pasto (imagen fija) ---------- */
+.pk-press__grass {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #4f8a2b url('/overlay/pasto.webp') center / cover no-repeat;
+  pointer-events: none;
+}
+
+/* La × de cerrar: 48 px de área táctil (lo mínimo cómodo para un dedo).
+   Blanca con sombra para que se lea sobre el pasto. */
+.pk-press__close {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  right: calc(env(safe-area-inset-right, 0px) + 10px);
+  z-index: 1001;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 38px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+/* ---------- el collage ----------
+   El escenario es el espacio que queda arriba del carrusel. Cada pieza se
+   coloca por su CENTRO (--x, --y en % del escenario) y su tamaño (--s) se
+   mide con cqw/cqh (% del ancho/alto del escenario), así el collage se ve
+   igual en cualquier teléfono. Los valores en vw/vh son el respaldo para
+   navegadores viejos que no entienden cqw/cqh. */
+.pk-press__stage {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+
+.pk-press__btn {
+  position: absolute;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pk-press__btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
+/* piezas cuadradas (disco, ojo, boca): centradas en --x, --y */
+.pk-press__disco,
+.pk-press__corner {
+  left: var(--x);
+  top: var(--y);
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+}
+
+.pk-press__corner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Disco: grande, arriba a la derecha (en celular se sale un poco del borde) */
+.pk-press__disco {
+  --x: 85%;
+  --y: 35%;
+  --s: 87vw;
+  z-index: 1;
+  border-radius: 50%;
+}
+
+.pk-disco {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  animation: pk-spin 6s linear infinite;
+}
+
+/* Letrero "Book me": rojo con letras blancas (el rojo del formulario) */
+.pk-press__book {
+  --tag-delay: calc(var(--in-delay) + 1.1s); /* el wipe de .pk-tag (index.astro) */
+  left: 24%;
+  top: 9.3%;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-weight: 700;
+  font-size: clamp(18px, 6vw, 56px);
+  line-height: 1.1;
+  white-space: nowrap;
+  color: #fff;
+  background: #f3260f;
+  padding: 0.12em 0.4em 0.16em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+/* Pistola 🔫: abre la pared grafiteada */
+.pk-press__gun {
+  --x: 17%;
+  --y: 25%;
+  left: var(--x);
+  top: var(--y);
+  font-size: 17vw;
+  line-height: 1;
+  translate: -50% -50%;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+}
+
+.pk-press__gun span {
+  display: block;
+  /* "retroceso" cada tantos segundos para invitar a tocarla */
+  animation: pk-gun-recoil 3.4s ease-in-out calc(var(--in-delay) + 2s) infinite;
+}
+
+/* Ojo (flyers) con su lágrima 💧. La lágrima es su propio botón (abre la
+   escena del suelo): comparte --x, --y y --s con el ojo para colgar de su
+   borde de abajo, como en el diseño. */
+.pk-press__eye,
+.pk-press__tear {
+  --x: 21%;
+  --y: 50.6%;
+  --s: 40vw;
+}
+
+.pk-press__eye img {
+  rotate: 4deg;
+}
+
+.pk-press__tear {
+  --t: max(48px, calc(var(--s) * 0.3)); /* área táctil: nunca menos de 48 px */
+  left: calc(var(--x) - var(--s) * 0.02);
+  top: calc(var(--y) + var(--s) * 0.26);
+  width: var(--t);
+  height: var(--t);
+  margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2);
+  display: grid;
+  place-items: center;
+  z-index: 3;
+}
+
+.pk-press__drop {
+  display: block;
+  font-size: calc(var(--s) * 0.2);
+  line-height: 1;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
+  animation: pk-tear-drip 2.6s ease-in calc(var(--in-delay) + 1.6s) infinite;
+}
+
+/* Boca (about me), inclinada */
+.pk-press__lips {
+  --x: 26%;
+  --y: 83%;
+  --s: 37vw;
+}
+
+.pk-press__lips img {
+  rotate: -12deg;
+}
+
+/* Mini video del set (VideoMini lee su ancho de --video-w) */
+.pk-press__video {
+  --x: 77%;
+  --y: 82%;
+  --w: 43vw;
+  --video-w: var(--w);
+  position: absolute;
+  z-index: 2;
+  left: var(--x);
+  top: var(--y);
+  margin: calc(var(--w) * -9 / 32) 0 0 calc(var(--w) / -2);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  border-radius: 6px;
+}
+
+/* Kaomojis: abajo a la derecha, debajo del video */
+.pk-press__kaomoji {
+  position: absolute;
+  z-index: 2;
+  right: calc(3% + env(safe-area-inset-right, 0px));
+  bottom: 1.5%;
+  max-width: 55%;
+  margin: 0;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: clamp(11px, 3.2vw, 24px);
+  line-height: 1.25;
+  color: #000;
+  text-align: right;
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.55);
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
+/* Tamaños medidos con el escenario (cqw/cqh) donde el navegador los entiende */
+@supports (width: 1cqw) {
+  .pk-press__disco { --s: min(87cqw, 58cqh); }
+  .pk-press__book { font-size: clamp(18px, min(6cqw, 4cqh), 64px); }
+  .pk-press__gun { font-size: min(17cqw, 11cqh); }
+  .pk-press__eye,
+  .pk-press__tear { --s: min(40.5cqw, 27cqh); }
+  .pk-press__lips { --s: min(37.5cqw, 25cqh); }
+  .pk-press__video { --w: min(43.3cqw, 30cqh); }
+  .pk-press__kaomoji { font-size: clamp(11px, 3.2cqw, 24px); }
+}
+
+/* Pantallas anchas (compu, tablet o celular acostados): el collage se
+   reparte a lo ancho. El disco va grande a la DERECHA (se sale un poco por
+   arriba y por la orilla), el video arriba a la izquierda para que no
+   estorbe, "Book me" arriba al centro, y el ojo y la boca a la izquierda. */
+@media (min-aspect-ratio: 5/4) {
+  .pk-press__disco { --x: 80%; --y: 36%; --s: min(43vw, 80vh); }
+  .pk-press__book { left: 38%; top: 8%; font-size: clamp(18px, 3.8vw, 64px); }
+  .pk-press__gun { --x: 33%; --y: 30%; font-size: min(6vw, 14vh); }
+  .pk-press__eye,
+  .pk-press__tear { --x: 15.5%; --y: 61%; --s: min(21vw, 38vh); }
+  .pk-press__lips { --x: 44%; --y: 75%; --s: min(18vw, 34vh); }
+  .pk-press__video { --x: 17%; --y: 16%; --w: min(18.2vw, 36vh); }
+  /* la lágrima cuelga del lado de abajo a la derecha del ojo */
+  .pk-press__tear {
+    left: calc(var(--x) + var(--s) * 0.3);
+    top: calc(var(--y) + var(--s) * 0.25);
+  }
+  /* los kaomojis abajo a la izquierda (arriba a la derecha tapan el disco) */
+  .pk-press__kaomoji {
+    right: auto;
+    left: calc(3% + env(safe-area-inset-left, 0px));
+    bottom: 2%;
+    text-align: left;
+    max-width: 30%;
+  }
+
+  @supports (width: 1cqw) {
+    .pk-press__disco { --s: min(43cqw, 98cqh); }
+    .pk-press__book { font-size: clamp(18px, min(3.8cqw, 9cqh), 64px); }
+    .pk-press__gun { font-size: min(6cqw, 14cqh); }
+    .pk-press__eye,
+    .pk-press__tear { --s: min(20.6cqw, 47cqh); }
+    .pk-press__lips { --s: min(17.8cqw, 42cqh); }
+    .pk-press__video { --w: min(18.2cqw, 40cqh); }
+    .pk-press__kaomoji { font-size: clamp(11px, min(1.6cqw, 4cqh), 24px); }
+  }
+}
+
+/* ---------- carrusel de fotos ---------- */
+
+.pk-press__carousel {
+  position: relative; /* encima del pasto */
+  z-index: 1;
+  width: 100%;
+  height: var(--carousel-h);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* Celular acostado (o cualquier pantalla muy baja): carrusel más bajito */
+@media (orientation: landscape) and (max-height: 520px) {
+  .pk-press {
+    --carousel-h: clamp(64px, 18vh, 110px);
+  }
+
+  @supports (height: 1dvh) {
+    .pk-press {
+      --carousel-h: clamp(64px, 18dvh, 110px);
+    }
+  }
+}
+
+/* Con una sección abierta encima, lo de atrás no se ve: se pausan sus
+   animaciones (carrusel, disco, flotación...) para ahorrar batería. */
+.pk-press.has-submodal .pk-carousel-track,
+.pk-press.has-submodal .pk-disco,
+.pk-press.has-submodal .pk-press__corner img,
+.pk-press.has-submodal .pk-press__gun span,
+.pk-press.has-submodal .pk-press__drop {
+  /* !important: el carrusel declara su animación inline */
+  animation-play-state: paused !important;
+}
+
+/* ---------- entrada de los elementos ---------- */
+
+.pk-press__disco {
+  animation: pk-press-disco 0.95s cubic-bezier(0.2, 1.2, 0.3, 1) calc(var(--in-delay) + 0.4s) backwards;
+}
+
+.pk-press__corner {
+  animation: pk-press-pop-l 0.75s cubic-bezier(0.2, 1.25, 0.35, 1) calc(var(--in-delay) + 0.5s) backwards;
+}
+
+.pk-press__lips {
+  animation-delay: calc(var(--in-delay) + 0.6s);
+}
+
+.pk-press__gun {
+  animation: pk-press-pop-l 0.75s cubic-bezier(0.2, 1.25, 0.35, 1) calc(var(--in-delay) + 0.75s) backwards;
+}
+
+.pk-press__tear {
+  animation: pk-press-pop-r 0.75s cubic-bezier(0.2, 1.25, 0.35, 1) calc(var(--in-delay) + 0.85s) backwards;
+}
+
+/* mini video: entra desde la derecha */
+.pk-press__video {
+  animation: pk-press-pop-r 0.75s cubic-bezier(0.2, 1.25, 0.35, 1) calc(var(--in-delay) + 0.65s) backwards;
+}
+
+.pk-press__kaomoji {
+  animation: pk-press-fade 0.6s ease calc(var(--in-delay) + 0.9s) backwards;
+}
+
+.pk-press__carousel {
+  animation: pk-press-rise 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--in-delay) + 0.55s) backwards;
+}
+
+/* flotación suave del ojo y la boca (usa `translate`, así no choca con el
+   `transform` del hover ni con su `rotate`) */
+.pk-press__corner img {
+  animation: pk-press-float 4.2s ease-in-out 1.4s infinite alternate;
+  transition: transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.pk-press__lips img {
+  animation-duration: 5s;
+  animation-delay: 1.9s;
+}
+
+.pk-press__corner:active img {
+  transform: scale(0.94);
+}
+
+/* disco, letrero, pistola y lágrima: se agrandan un poco al pasar el mouse / al tocarlos */
+.pk-press__disco,
+.pk-press__book,
+.pk-press__gun,
+.pk-press__tear {
+  transition: transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.pk-press__disco:active,
+.pk-press__book:active,
+.pk-press__gun:active,
+.pk-press__tear:active {
+  transform: scale(0.9);
+}
+
+.pk-press__close {
+  transition: transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
+  animation: pk-press-fade 0.5s ease calc(var(--in-delay) + 0.6s) backwards;
+}
+
+@media (hover: hover) {
+  .pk-press__eye:hover img { transform: scale(1.06) rotate(-2deg); }
+  .pk-press__lips:hover img { transform: scale(1.06) rotate(3deg); }
+  .pk-press__disco:hover { transform: scale(1.03); }
+  .pk-press__book:hover { transform: scale(1.06) rotate(-2deg); }
+  .pk-press__gun:hover { transform: scale(1.12) rotate(-8deg); }
+  .pk-press__tear:hover { transform: scale(1.18); }
+  .pk-press__close:hover { transform: rotate(90deg) scale(1.1); }
+}
+
+/* ---------- salida de los elementos ---------- */
+
+.pk-press.is-closing .pk-press__corner,
+.pk-press.is-closing .pk-press__video,
+.pk-press.is-closing .pk-press__kaomoji,
+.pk-press.is-closing .pk-press__book,
+.pk-press.is-closing .pk-press__gun,
+.pk-press.is-closing .pk-press__tear,
+.pk-press.is-closing .pk-press__disco {
+  animation: pk-press-out calc(var(--out) * 0.55) ease-in forwards;
+}
+
+.pk-press.is-closing .pk-press__carousel {
+  animation: pk-press-rise-out calc(var(--out) * 0.55) ease-in forwards;
+}
+
+.pk-press.is-closing .pk-press__close {
+  animation: pk-press-fade-out 0.2s ease forwards;
+}
+
+/* ---------- keyframes ---------- */
+
+/* El menú es un círculo del tamaño del agujero del disco. Las curvas de cada
+   tramo son idénticas a las de pk-cd-grow para que el borde vaya sincronizado. */
+@keyframes pk-press-reveal {
+  0%   { clip-path: circle(0px at var(--ox) var(--oy));
+         animation-timing-function: cubic-bezier(0.2, 0.75, 0.3, 1); }
+  50%  { clip-path: circle(var(--cd-r1) at var(--ox) var(--oy));
+         animation-timing-function: cubic-bezier(0.55, 0, 0.3, 1); }
+  100% { clip-path: circle(var(--cd-r2) at var(--ox) var(--oy)); }
+}
+
+/* la pistola "dispara": se echa para atrás y regresa; luego descansa */
+@keyframes pk-gun-recoil {
+  0%, 70%, 100% { transform: none; }
+  74% { transform: translateX(8%) rotate(14deg); }
+  80% { transform: translateX(-3%) rotate(-4deg); }
+  86% { transform: none; }
+}
+
+/* la lágrima resbala un poco y se desvanece, y vuelve a salir */
+@keyframes pk-tear-drip {
+  0%   { opacity: 0; transform: translateY(-15%) scale(0.7); }
+  15%  { opacity: 1; transform: none; }
+  70%  { opacity: 1; transform: translateY(35%); }
+  100% { opacity: 0; transform: translateY(70%) scale(0.9); }
+}
+
+/* ---------- el disco de la transición ---------- */
+
+.pk-cd {
+  position: fixed;
+  width: 0;
+  height: 0;
+  z-index: 1002;
+  pointer-events: none;
+  will-change: transform;
+  animation: pk-cd-grow var(--in-total, 1600ms) linear both;
+}
+
+.pk-cd img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  animation:
+    pk-cd-spin var(--in-total, 1600ms) cubic-bezier(0.3, 0.3, 0.4, 1) both,
+    pk-cd-fade var(--in-total, 1600ms) linear both;
+}
+
+@keyframes pk-cd-grow {
+  0%   { transform: scale(0);
+         animation-timing-function: cubic-bezier(0.2, 0.75, 0.3, 1); }
+  50%  { transform: scale(var(--cd-s1));
+         animation-timing-function: cubic-bezier(0.55, 0, 0.3, 1); }
+  100% { transform: scale(var(--cd-s2)); }
+}
+
+@keyframes pk-cd-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(600deg); }
+}
+
+@keyframes pk-cd-fade {
+  0%, 82% { opacity: 1; }
+  100%    { opacity: 0; }
+}
+
+@keyframes pk-press-hide {
+  from { clip-path: circle(var(--r) at var(--ox) var(--oy)); }
+  to   { clip-path: circle(0 at var(--ox) var(--oy)); }
+}
+
+@keyframes pk-press-pop-l {
+  from { opacity: 0; transform: translateX(-70px) rotate(-18deg) scale(0.5); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes pk-press-pop-r {
+  from { opacity: 0; transform: translateX(70px) rotate(18deg) scale(0.5); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes pk-press-disco {
+  from { opacity: 0; transform: scale(0.15) rotate(-200deg); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes pk-press-rise {
+  from { opacity: 0; transform: translateY(100%); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes pk-press-float {
+  from { translate: 0 0; }
+  to   { translate: 0 -7px; }
+}
+
+@keyframes pk-press-out {
+  to { opacity: 0; transform: scale(0.6); }
+}
+
+@keyframes pk-press-rise-out {
+  to { opacity: 0; transform: translateY(100%); }
+}
+
+@keyframes pk-press-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes pk-press-fade-out {
+  to { opacity: 0; }
+}
+
+/* ---------- reducir movimiento: solo fundidos ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-press {
+    animation: pk-press-fade 0.3s ease backwards;
+  }
+
+  .pk-cd {
+    display: none;
+  }
+
+  .pk-press.is-closing {
+    animation: pk-press-fade-out 0.22s ease forwards;
+  }
+
+  .pk-press__corner,
+  .pk-press__video,
+  .pk-press__kaomoji,
+  .pk-press__book,
+  .pk-press__gun,
+  .pk-press__gun span,
+  .pk-press__tear,
+  .pk-press__drop,
+  .pk-press__disco,
+  .pk-press__carousel,
+  .pk-press__close,
+  .pk-press__corner img,
+  .pk-press.is-closing .pk-press__corner,
+  .pk-press.is-closing .pk-press__video,
+  .pk-press.is-closing .pk-press__kaomoji,
+  .pk-press.is-closing .pk-press__book,
+  .pk-press.is-closing .pk-press__gun,
+  .pk-press.is-closing .pk-press__tear,
+  .pk-press.is-closing .pk-press__disco,
+  .pk-press.is-closing .pk-press__carousel,
+  .pk-press.is-closing .pk-press__close {
+    animation: none;
+  }
+}

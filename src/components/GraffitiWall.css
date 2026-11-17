@@ -1,0 +1,200 @@
+/* src/components/GraffitiWall.css
+   Pared grafiteada (la abre la pistola 🔫 del menú).
+   - entra: la pared se abre en círculo desde la pistola; luego una mano con un
+     aerosol pinta el grafiti de "R.I.P Cosita Sucia" y después el de
+     "Paukiutt próximamente" (la animación de la mano y de los grafitis la
+     lanza GraffitiWall.jsx con la Web Animations API).
+   - sale: todo se desvanece y la pared se cierra de vuelta a la pistola. */
+
+.pk-wall {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  overflow: hidden;
+  cursor: pointer; /* tocar en cualquier parte la cierra */
+  touch-action: manipulation;
+}
+
+.pk-wall:focus {
+  outline: none;
+}
+
+/* La pared: una foto de 16:9 ("RIP / Cosita Sucia" ya viene en la foto). En
+   pantallas normales y anchas CUBRE la pantalla; en celular de pie (donde al
+   cubrir se cortaría el texto) se agranda solo lo necesario para que el texto
+   quepa y arriba y abajo se funde con el color de la pared. */
+.pk-wall__bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(#b5b1ab, #cdcecd);
+  clip-path: circle(var(--r) at var(--ox) var(--oy));
+  animation: pk-wall-reveal 0.7s cubic-bezier(0.65, 0, 0.25, 1) both;
+}
+
+.pk-wall__plate {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: max(100vw, calc(100vh * 1600 / 900));
+  aspect-ratio: 1600 / 900;
+}
+
+@supports (height: 1dvh) {
+  .pk-wall__plate {
+    width: max(100vw, calc(100dvh * 1600 / 900));
+  }
+}
+
+@media (max-aspect-ratio: 7/10) {
+  .pk-wall__plate {
+    width: calc(100vw * 2.4); /* el texto mide ~39% del ancho de la foto */
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 9%, #000 91%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 9%, #000 91%, transparent 100%);
+  }
+}
+
+.pk-wall__photo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* El grafiti se va descubriendo de izquierda a derecha con un borde suave
+   (el rocío del aerosol). La máscara mide 240% del ancho de la imagen y se
+   desliza de 100% a 0%: el borde suave recorre de -20% a 120% del ancho, que
+   es lo que sigue la mano (FRONT_FROM / FRONT_SPAN en el .jsx). Empieza
+   totalmente oculto. */
+.pk-wall__art {
+  position: absolute;
+  /* justo debajo de "Cosita Sucia" (que está a ~50% de la altura de la foto) */
+  left: 31%;
+  top: 54%;
+  width: 38%;
+  height: auto;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 41.7%, transparent 58.3%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 41.7%, transparent 58.3%, transparent 100%);
+  -webkit-mask-size: 240% 100%;
+  mask-size: 240% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 100% 0%;
+  mask-position: 100% 0%;
+}
+
+/* La mano con el aerosol. Su posición la maneja el JS (transform); mientras
+   tanto espera fuera de la pantalla. */
+.pk-wall__hand {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  display: block;
+  height: min(40vh, 340px);
+  width: auto;
+  aspect-ratio: 344 / 687;
+  transform: translate(-200vw, 120vh);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+  filter: drop-shadow(8px 12px 10px rgba(0, 0, 0, 0.35));
+}
+
+@supports (height: 1dvh) {
+  .pk-wall__hand {
+    height: min(40dvh, 340px);
+  }
+}
+
+.pk-wall__close {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  right: calc(env(safe-area-inset-right, 0px) + 12px);
+  z-index: 3;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 38px;
+  line-height: 1;
+  color: #111;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  animation: pk-wall-fade 0.4s ease 0.5s backwards;
+}
+
+/* ---------- salida ---------- */
+
+.pk-wall.is-closing {
+  pointer-events: none;
+}
+
+.pk-wall.is-closing .pk-wall__hand,
+.pk-wall.is-closing .pk-wall__close {
+  animation: pk-wall-fade-out calc(var(--out) * 0.4) ease forwards;
+}
+
+.pk-wall.is-closing .pk-wall__bg {
+  animation: pk-wall-hide calc(var(--out) * 0.75) calc(var(--out) * 0.25) cubic-bezier(0.65, 0, 0.25, 1) forwards;
+}
+
+/* ---------- animaciones ---------- */
+
+@keyframes pk-wall-reveal {
+  from { clip-path: circle(0px at var(--ox) var(--oy)); }
+  to   { clip-path: circle(var(--r) at var(--ox) var(--oy)); }
+}
+
+@keyframes pk-wall-hide {
+  from { clip-path: circle(var(--r) at var(--ox) var(--oy)); }
+  to   { clip-path: circle(0px at var(--ox) var(--oy)); }
+}
+
+@keyframes pk-wall-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes pk-wall-fade-out {
+  to { opacity: 0; }
+}
+
+/* ---------- reducir movimiento: sin mano, solo fundidos ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-wall__bg,
+  .pk-wall.is-closing .pk-wall__bg {
+    clip-path: none;
+  }
+
+  .pk-wall__bg,
+  .pk-wall__close {
+    animation: pk-wall-fade 0.3s ease backwards;
+  }
+
+  .pk-wall.is-closing .pk-wall__bg,
+  .pk-wall.is-closing .pk-wall__close {
+    animation: pk-wall-fade-out 0.2s ease forwards;
+  }
+}
+
+.pk-wall.is-still .pk-wall__hand {
+  display: none;
+}
+
+.pk-wall.is-still .pk-wall__art {
+  -webkit-mask: none;
+  mask: none;
+  animation: pk-wall-fade 0.5s ease 0.3s backwards;
+}

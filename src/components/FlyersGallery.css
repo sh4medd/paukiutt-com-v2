@@ -1,0 +1,364 @@
+/* src/components/FlyersGallery.css */
+
+/* Entrada: solo un fade de toda la galería */
+.pk-flyers {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  animation: pk-flyers-fade 0.55s ease both;
+}
+
+.pk-flyers__bg {
+  position: absolute;
+  inset: 0;
+  background: #f3ecfc;
+}
+
+.pk-flyers__scroll {
+  /* márgenes laterales + la muesca del iPhone acostado (la fila los
+     compensa para llegar de borde a borde) */
+  --pad-l: calc(16px + env(safe-area-inset-left, 0px));
+  --pad-r: calc(16px + env(safe-area-inset-right, 0px));
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: manipulation;
+  display: flex;
+  flex-direction: column;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 20px)
+    var(--pad-r)
+    calc(env(safe-area-inset-bottom, 0px) + 48px)
+    var(--pad-l);
+}
+
+/* Título con el mismo estilo de tu press kit: FLYERS en bloque negro,
+   subtítulo en bloque blanco */
+.pk-flyers__title {
+  max-width: 1400px;
+  margin: 0 auto 28px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: fit-content;
+}
+
+.pk-flyers__title h2 {
+  margin: 0;
+  background: #000;
+  color: #fff;
+  font-weight: 700;
+  font-size: clamp(44px, 9vw, 96px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  padding: 0.08em 0.22em 0.12em;
+}
+
+.pk-flyers__title p {
+  margin: 0;
+  align-self: flex-end;
+  background: #fff;
+  color: #000;
+  box-shadow: inset 0 0 0 2px #000; /* borde: el blanco casi no contrasta sobre el lila */
+  font-weight: 700;
+  font-size: clamp(13px, 2.4vw, 24px);
+  line-height: 1.15;
+  padding: 0.25em 0.55em;
+}
+
+/* ---------- carrusel: una fila que corre sola hacia la derecha ----------
+   Es un scroll horizontal normal (se mueve con el dedo, la rueda o
+   arrastrando con el mouse); el JS lo hace avanzar solo y lo hace infinito. */
+
+.pk-flyers__rail {
+  --h: clamp(200px, 50vh, 520px);
+  --gap: 18px;
+  /* ocupa todo el ancho de la pantalla (cancela el padding del scroll) y
+     se centra en el espacio que queda debajo del título */
+  margin: auto calc(-1 * var(--pad-r)) auto calc(-1 * var(--pad-l));
+  padding: 26px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* el gesto de lado no hace "atrás" en la Mac ni rebota la página */
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  /* sin barra de scroll visible */
+  scrollbar-width: none;
+  cursor: grab;
+}
+
+.pk-flyers__rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* mientras se arrastra con el mouse: manita cerrada y sin hover en los flyers */
+.pk-flyers__rail.is-dragging {
+  cursor: grabbing;
+}
+
+.pk-flyers__rail.is-dragging .pk-flyer {
+  pointer-events: none;
+}
+
+/* dvh = alto visible real (sin las barras de Safari / Chrome) */
+@supports (height: 1dvh) {
+  .pk-flyers__rail {
+    --h: clamp(200px, 50dvh, 520px);
+  }
+}
+
+/* Celular acostado: título más chico y fila más baja para que todo quepa */
+@media (orientation: landscape) and (max-height: 520px) {
+  .pk-flyers__title {
+    margin-bottom: 12px;
+  }
+  .pk-flyers__title h2 {
+    font-size: clamp(36px, 13vh, 64px);
+  }
+  .pk-flyers__rail {
+    --h: clamp(150px, 56vh, 300px);
+    padding: 14px 0;
+  }
+  @supports (height: 1dvh) {
+    .pk-flyers__rail {
+      --h: clamp(150px, 56dvh, 300px);
+    }
+  }
+}
+
+.pk-flyers__track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: max-content;
+}
+
+.pk-flyer {
+  --i: 0;
+  --ar: 0.8;
+
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  height: var(--h);
+  aspect-ratio: var(--ar);
+  margin-right: var(--gap); /* margen (no "gap") para que cada copia mida justo lo mismo */
+  padding: 0;
+  border: 0;
+  background: rgba(255, 255, 255, 0.45); /* placeholder mientras llega la imagen */
+  line-height: 0;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.28s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pk-flyer img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+@media (hover: hover) {
+  .pk-flyer:hover {
+    transform: scale(1.05);
+    z-index: 5;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+  }
+}
+
+.pk-flyer:focus-visible {
+  outline: 3px solid #000;
+  outline-offset: 3px;
+  transform: scale(1.04);
+  z-index: 5;
+}
+
+.pk-flyers__close {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  right: calc(env(safe-area-inset-right, 0px) + 12px);
+  z-index: 3;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  font-family: inherit;
+  font-size: 38px;
+  line-height: 1;
+  color: #111;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+/* ---------- visor de un flyer grande ---------- */
+
+.pk-viewer-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+.pk-flyers:focus,
+.pk-viewer-shell:focus {
+  outline: none;
+}
+
+.pk-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.92);
+  /* el dedo de lado pasa de flyer (lo maneja el JS); pellizcar sí hace zoom */
+  touch-action: pan-y pinch-zoom;
+  animation: pk-flyers-fade 0.25s ease both;
+}
+
+.pk-viewer__frame {
+  position: relative;
+  aspect-ratio: var(--ar);
+  width: min(88vw, calc(86vh * var(--ar)));
+  background: #111;
+  box-shadow: 0 10px 50px rgba(0, 0, 0, 0.6);
+}
+
+/* con las barras del navegador a la vista, vh es más alto que la pantalla
+   visible y el flyer se cortaba arriba y abajo */
+@supports (height: 1dvh) {
+  .pk-viewer__frame {
+    width: min(88vw, calc(86dvh * var(--ar)));
+  }
+}
+
+.pk-viewer__frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.pk-viewer__full {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.pk-viewer__full.is-loaded {
+  opacity: 1;
+}
+
+.pk-viewer__close,
+.pk-viewer__nav {
+  position: absolute;
+  font-family: inherit;
+  color: #fff;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.pk-viewer__close {
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  right: calc(env(safe-area-inset-right, 0px) + 12px);
+  width: 48px;
+  height: 48px;
+  font-size: 38px;
+  line-height: 1;
+}
+
+.pk-viewer__nav {
+  top: 50%;
+  transform: translateY(-50%);
+  width: 56px;
+  height: 80px;
+  font-size: 56px;
+  line-height: 1;
+  opacity: 0.8;
+}
+
+@media (hover: hover) {
+  .pk-viewer__nav:hover {
+    opacity: 1;
+  }
+}
+
+.pk-viewer__nav--prev { left: calc(env(safe-area-inset-left, 0px) + 6px); }
+.pk-viewer__nav--next { right: calc(env(safe-area-inset-right, 0px) + 6px); }
+
+.pk-viewer__count {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff;
+  color: #000;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.15;
+  padding: 0.25em 0.55em;
+}
+
+@media (max-width: 640px) {
+  .pk-viewer__nav {
+    width: 40px;
+    font-size: 42px;
+    opacity: 0.65;
+  }
+}
+
+/* ---------- salida: la galería se desvanece ---------- */
+
+.pk-flyers.is-closing {
+  pointer-events: none;
+  animation: pk-flyers-fade-out var(--out) ease forwards;
+}
+
+.pk-flyers.is-closing .pk-flyers__scroll {
+  overflow: hidden; /* sin scroll mientras se cierra */
+}
+
+/* ---------- animaciones ---------- */
+
+@keyframes pk-flyers-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes pk-flyers-fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-flyers {
+    animation-duration: 0.3s;
+  }
+
+  .pk-flyers.is-closing {
+    animation-duration: 0.2s;
+  }
+
+  /* sin movimiento: la fila no corre sola (el JS lo revisa); se recorre a
+     mano con el dedo/mouse y se quitan las copias */
+  .pk-flyers__rail {
+    padding-inline: 16px;
+  }
+
+  .pk-flyer[data-dup] {
+    display: none;
+  }
+}

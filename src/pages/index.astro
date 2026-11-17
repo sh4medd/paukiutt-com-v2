@@ -1,0 +1,685 @@
+---
+// src/pages/index.astro
+import CanScene from '../components/CanScene.jsx';
+
+// ---- SEO ----
+// La dirección pública del sitio viene de `site` en astro.config.mjs.
+const SITE = (Astro.site ? Astro.site.href : 'https://paukiutt.com.mx/').replace(/\/?$/, '/');
+const TITLE = 'Paukiutt';
+const DESCRIPTION =
+  'Paukiutt (Paulina Ramírez) es DJ y artista multidisciplinaria de Cuautitlán y la Ciudad de México: club latino, guaracha, tribal, reggaetón, phonk y techno. Música, flyers y bookings.';
+const OG_IMAGE = new URL('og.jpg', SITE).href;
+
+const LINKS = {
+  soundcloud: 'https://soundcloud.com/paukiutt',
+  instagram: 'https://www.instagram.com/paukiutt/',
+  tiktok: 'https://www.tiktok.com/@paukiutt',
+  youtube: 'https://www.youtube.com/@Paukiutt',
+};
+
+// Datos estructurados (schema.org): le dicen a Google quién es la artista
+// y cuáles son sus redes oficiales.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Paukiutt',
+  alternateName: 'Paulina Ramírez',
+  url: SITE,
+  image: OG_IMAGE,
+  jobTitle: 'DJ y artista multidisciplinaria',
+  description: DESCRIPTION,
+  homeLocation: {
+    '@type': 'Place',
+    name: 'Ciudad de México',
+    address: { '@type': 'PostalAddress', addressLocality: 'Ciudad de México', addressCountry: 'MX' },
+  },
+  sameAs: Object.values(LINKS),
+};
+---
+
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <!-- viewport-fit=cover: la página llega hasta los bordes del iPhone
+         (muesca, barra de inicio) y los env(safe-area-inset-*) del CSS
+         devuelven las medidas reales; sin esto siempre valen 0. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <!-- Empieza a descargar el modelo 3D en paralelo con el resto de la
+         página, sin esperar a que React hidrate y dispare el fetch desde
+         CanScene. crossorigin es necesario para que el navegador reutilice
+         esta descarga en vez de pedirla dos veces. -->
+    <link rel="preload" href="/models/can.glb" as="fetch" crossorigin="anonymous" />
+    <!-- El decodificador de Draco (la geometría del modelo viene comprimida)
+         se pedía solo DESPUÉS de leer el .glb: un viaje de red extra en
+         celular. Así llega en paralelo. -->
+    <link rel="preload" href="/draco/draco_wasm_wrapper.js" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="/draco/draco_decoder.wasm" as="fetch" crossorigin="anonymous" />
+    <title>{TITLE}</title>
+    <meta name="description" content={DESCRIPTION} />
+    <link rel="canonical" href={SITE} />
+    <meta name="theme-color" content="#ff9fd6" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+
+    <!-- Vista previa al compartir el link (WhatsApp, Instagram, X, iMessage...) -->
+    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content="Paukiutt" />
+    <meta property="og:title" content={TITLE} />
+    <meta property="og:description" content={DESCRIPTION} />
+    <meta property="og:url" content={SITE} />
+    <meta property="og:image" content={OG_IMAGE} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Paukiutt — DJ y artista, Ciudad de México" />
+    <meta property="og:locale" content="es_MX" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={TITLE} />
+    <meta name="twitter:description" content={DESCRIPTION} />
+    <meta name="twitter:image" content={OG_IMAGE} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </head>
+  <body>
+    <!-- Preloader: visible de inmediato porque es HTML+CSS puro, sin
+         esperar a JavaScript. Tiene dos etapas:
+           1) "Cargando..." mientras CanScene descarga el modelo y pinta el
+              primer frame (evento 'paukiutt:ready', o 'paukiutt:error' si
+              falló) — nunca con un tiempo fijo.
+           2) Selector de idioma ESP / EN. Al elegir, se guarda en
+              <html lang> (AboutMe.jsx lo lee de ahí) y el preloader se va.
+         El timeout del script es solo un seguro por si el evento nunca
+         llegara por algún bug inesperado. -->
+    <div id="preloader" aria-live="polite">
+      <div id="pk-loading-text" class="pk-loader">
+        <!-- Video en vez de gif/webp animado: se reproduce fluido aunque la
+             página esté ocupada cargando la lata 3D (un gif se traba porque
+             depende del hilo principal). Empieza invisible: la página se ve
+             en blanco hasta que el video ya cargó completo y entonces
+             aparece con fundido. Si el navegador no deja reproducir video
+             (p. ej. modo de bajo consumo del iPhone) se usa la imagen. -->
+        <video
+          id="pk-loader-video"
+          class="pk-loader__media"
+          width="480"
+          height="268"
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="auto"
+          disablepictureinpicture
+          aria-hidden="true"
+        >
+          <source src="/loading-cat.mp4" type="video/mp4" />
+          <source src="/loading-cat.webm" type="video/webm" />
+        </video>
+        <img
+          id="pk-loader-img"
+          class="pk-loader__media"
+          data-src="/loading-cat.webp"
+          width="480"
+          height="268"
+          alt=""
+          draggable="false"
+          hidden
+        />
+        <span class="pk-sr">Cargando...</span>
+      </div>
+
+      <div id="pk-lang" class="pk-lang" role="group" aria-label="Idioma / Language" hidden>
+        <button type="button" class="pk-lang__btn" data-lang="es" lang="es" aria-label="Español">ESP</button>
+        <button type="button" class="pk-lang__btn" data-lang="en" lang="en" aria-label="English">EN</button>
+      </div>
+    </div>
+
+    <!-- Contenido en HTML real para buscadores y lectores de pantalla (la
+         experiencia 3D no tiene texto que Google pueda leer). Es el mismo
+         texto que se ve en "About me", visualmente escondido. -->
+    <section class="pk-sr" aria-label="Paukiutt">
+      <h1>Paukiutt — DJ y artista multidisciplinaria, Ciudad de México</h1>
+      <p>
+        Paulina Ramírez, aka Paukiutt, es artista y DJ de práctica multidisciplinaria, con raíces en
+        Cuautitlán, Estado de México. Su sonido mezcla club latino, guaracha, tribal, reggaetón, phonk,
+        electrónica, techno y EDM en una identidad sonora arraigada en lo latino/mexa. Sus presentaciones
+        en vivo fusionan moda, maquillaje y performance en una sola experiencia inmersiva. Parte de la
+        escena nocturna y moda alternativa de la Ciudad de México.
+      </p>
+      <p lang="en">
+        Paulina Ramírez, aka Paukiutt, is a multidisciplinary artist and DJ rooted in Cuautitlán,
+        Estado de México. Their sound blends Latin club, guaracha, tribal, reggaeton, phonk, electronic,
+        techno and EDM. Part of Mexico City's alternative nightlife and fashion scene.
+      </p>
+      <h2>Escucha y sigue a Paukiutt</h2>
+      <!-- tabindex="-1": los buscadores leen estos links, pero el Tab no se
+           detiene en ellos (son invisibles); para teclado están los controles
+           visibles de CanScene. -->
+      <ul>
+        <li><a href={LINKS.soundcloud} tabindex="-1">SoundCloud</a></li>
+        <li><a href={LINKS.instagram} tabindex="-1">Instagram</a></li>
+        <li><a href={LINKS.tiktok} tabindex="-1">TikTok</a></li>
+        <li><a href={LINKS.youtube} tabindex="-1">YouTube</a></li>
+      </ul>
+      <h2>Bookings</h2>
+      <p>Shows, fashion shows, colaboraciones y prensa: formulario "Book me" en esta página.</p>
+    </section>
+
+    <!-- inert: no se puede tabular/clickear la escena detrás del selector -->
+    <main class="scene-container" inert>
+      <CanScene client:load />
+    </main>
+
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        background: radial-gradient(circle at 50% 35%, #ffd6ec 0%, #ff9fd6 45%, #e069b8 100%);
+      }
+
+      /* La lata ocupa justo la pantalla visible. 100vh en el iPhone mide
+         como si las barras de Safari estuvieran escondidas: la página se
+         podía desplazar y la lata quedaba cortada abajo. dvh = alto real
+         visible; vh queda de respaldo para navegadores viejos. */
+      .scene-container {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+      }
+
+      #preloader {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff; /* pantalla de carga y selector de idioma sobre blanco */
+        opacity: 1;
+        transition: opacity 0.9s ease;
+        /* sin zoom por doble toque ni retraso de 300 ms en el iPhone */
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+
+      /* Gif de carga (animado, loop infinito) */
+      .pk-loader[hidden] {
+        display: none;
+      }
+
+      /* al terminar de cargar, el gif se desvanece antes de que entren los botones */
+      .pk-loader {
+        transition: opacity 0.35s ease;
+      }
+
+      .pk-loader.is-out {
+        opacity: 0;
+      }
+
+      /* Empieza invisible (pantalla en blanco) y aparece con fundido cuando el
+         video ya cargó. multiply: el blanco del video se funde con el fondo.
+         El video mide 480×310 pero se muestra 480×268 pegado arriba: así la
+         franja de abajo con la marca de agua "makeagif.com" queda fuera. */
+      .pk-loader__media {
+        display: block;
+        width: min(80vw, 420px);
+        height: auto;
+        aspect-ratio: 480 / 268;
+        object-fit: cover;
+        object-position: 50% 0;
+        user-select: none;
+        -webkit-user-select: none;
+        mix-blend-mode: multiply;
+        opacity: 0;
+        transition: opacity 0.7s ease;
+      }
+
+      .pk-loader__media[hidden] {
+        display: none;
+      }
+
+      .pk-loader.is-ready .pk-loader__media {
+        opacity: 1;
+      }
+
+      /* "Cargando..." solo para lectores de pantalla */
+      .pk-sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      /* Mientras se desvanece SIGUE atrapando toques (pointer-events: auto):
+         funciona como escudo para que un toque en ESP/EN, o el "click
+         fantasma" que manda el iPhone después, no llegue a la lata, al disco
+         o a Book me que están justo debajo. Se quita del DOM al terminar. */
+      #preloader.pk-hidden {
+        opacity: 0;
+        pointer-events: auto;
+        cursor: default;
+      }
+
+      .pk-lang {
+        display: flex;
+        gap: clamp(14px, 4vw, 28px);
+        font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      }
+
+      .pk-lang[hidden] {
+        display: none;
+      }
+
+      .pk-lang__btn {
+        min-width: clamp(96px, 26vw, 132px);
+        min-height: 52px;
+        padding: 0.25em 0.55em;
+        border: 0;
+        border-radius: 0;
+        background: #000;
+        color: #fff;
+        font: inherit;
+        font-weight: 700;
+        font-size: clamp(20px, 4vw, 28px);
+        line-height: 1.15;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none; /* sin menú de "mantener presionado" en iOS */
+        touch-action: manipulation;
+        transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+        animation: pk-lang-fade 0.8s ease backwards; /* aparecen con fundido */
+      }
+
+      .pk-lang__btn + .pk-lang__btn {
+        animation-delay: 0.15s;
+      }
+
+      @keyframes pk-lang-fade {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+      }
+
+      /* :hover solo con mouse: en el teléfono se quedaba "pegado" después
+         del toque */
+      @media (hover: hover) {
+        .pk-lang__btn:hover {
+          background: #fff;
+          color: #000;
+          box-shadow: inset 0 0 0 2px #000;
+        }
+      }
+
+      .pk-lang__btn:active,
+      .pk-lang__btn.is-chosen {
+        background: #fff;
+        color: #000;
+        box-shadow: inset 0 0 0 2px #000;
+        transform: scale(0.96);
+      }
+
+      .pk-lang__btn:focus-visible {
+        outline: 3px solid #111;
+        outline-offset: 3px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .pk-lang__btn { transition: none; animation-duration: 0.3s; }
+        .pk-loader { transition: none; }
+        .pk-loader__media { transition-duration: 0.2s; }
+      }
+    </style>
+
+    <!-- Estilos globales que usa PressOverlay.jsx (el overlay verde del
+         pescado): viven aquí en vez de inyectarse desde dentro del
+         componente React en cada apertura/cierre. -->
+    <style is:global>
+      /* Base para celular:
+         - la página no se desplaza ni "rebota" (todo pasa en la escena y
+           dentro de cada overlay, que tienen su propio scroll);
+         - touch-action: manipulation quita el zoom por doble toque y con él
+           el retraso al tocar (pellizcar para hacer zoom sigue funcionando);
+         - sin el recuadro gris que Android/iOS pintan al tocar;
+         - el texto no se agranda solo al girar el iPhone. */
+      html {
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background-color: #ff9fd6; /* lo que se ve si el navegador estira la página */
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+      body {
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      button {
+        touch-action: manipulation;
+      }
+
+      @keyframes pk-spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      @keyframes pk-marquee {
+        from { transform: translate3d(0, 0, 0); }
+        to { transform: translate3d(-50%, 0, 0); }
+      }
+      /* Pausa al pasar el mouse, solo en dispositivos con mouse: en el
+         teléfono :hover se queda "pegado" tras un toque y detenía el
+         carrusel. */
+      @media (hover: hover) {
+        .pk-carousel-track:hover {
+          animation-play-state: paused;
+        }
+      }
+
+      /* Animación de entrada de todas las letras en bloque (.pk-tag): el
+         bloque se "destapa" de izquierda a derecha y las letras suben.
+         --tag-delay permite escalonar varios bloques. Mientras la escena
+         está <main inert> (detrás del selector de idioma) la animación
+         espera en pausa, y arranca justo cuando se elige idioma. */
+      @keyframes pk-tag-wipe {
+        from { clip-path: inset(0 100% 0 0); }
+        to   { clip-path: inset(0 0 0 0); }
+      }
+      @keyframes pk-tag-text {
+        from { transform: translateY(0.7em); opacity: 0; }
+        to   { transform: none; opacity: 1; }
+      }
+      .pk-tag {
+        animation: pk-tag-wipe 0.6s cubic-bezier(0.77, 0, 0.18, 1) var(--tag-delay, 0s) backwards;
+      }
+      .pk-tag > span {
+        display: inline-block;
+        animation: pk-tag-text 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--tag-delay, 0s) + 0.2s) backwards;
+      }
+      [inert] .pk-tag,
+      [inert] .pk-tag > span {
+        animation-play-state: paused;
+      }
+
+      /* Al abrir un overlay el foco pasa a su contenedor (teclado / lectores
+         de pantalla); el contenedor en sí no necesita contorno. */
+      [role='dialog']:focus {
+        outline: none;
+      }
+      @keyframes pk-tag-fade {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+      }
+
+      /* "Toca la lata" sobre la lata: entra como los demás bloques y luego flota.
+         Usa `translate` (no `transform`) para no pelear con su centrado. */
+      @keyframes pk-bob {
+        0%, 100% { translate: 0 0; }
+        50%      { translate: 0 -9px; }
+      }
+      .pk-hint {
+        animation:
+          pk-tag-wipe 0.6s cubic-bezier(0.77, 0, 0.18, 1) var(--tag-delay, 0s) backwards,
+          pk-bob 2s ease-in-out 1.3s infinite;
+      }
+
+      /* Luz suave que se desplaza lentamente detrás de la lata. Solo mueve
+         una capa (transform), así que casi no cuesta rendimiento. */
+      @keyframes pk-glow {
+        from { transform: translate3d(-9vw, -5vh, 0) scale(0.9); }
+        to   { transform: translate3d(9vw, 6vh, 0) scale(1.1); }
+      }
+      body::before {
+        content: '';
+        position: fixed;
+        z-index: -1;
+        left: 50%;
+        top: 35%;
+        width: 90vmax;
+        height: 90vmax;
+        margin: -45vmax 0 0 -45vmax;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 60%);
+        pointer-events: none;
+        will-change: transform;
+        animation: pk-glow 16s ease-in-out infinite alternate;
+      }
+      /* con el overlay verde o Book me abiertos no se ve: se pausa */
+      body:has(.pk-press)::before,
+      body:has(.pk-book)::before {
+        animation-play-state: paused;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .pk-tag { animation: pk-tag-fade 0.3s ease var(--tag-delay, 0s) backwards; }
+        .pk-tag > span { animation: none; }
+        .pk-hint { animation: pk-tag-fade 0.3s ease var(--tag-delay, 0s) backwards; }
+        body::before { animation: none; }
+      }
+    </style>
+
+    <script>
+      // TypeScript (Astro revisa este script con TS): los elementos se
+      // declaran con su tipo real para que VS Code no marque errores.
+      type PkWindow = Window & { __pkGo?: boolean; __pkState?: 'ready' | 'error' };
+      type Lang = 'es' | 'en';
+      const pkWindow = window as PkWindow;
+
+      const preloader = document.getElementById('preloader');
+      const loadingText = document.getElementById('pk-loading-text');
+      const langPicker = document.getElementById('pk-lang');
+      const main = document.querySelector<HTMLElement>('main.scene-container');
+      let pickerShown = false;
+      let sceneDone = false; // la lata ya cargó (o falló)
+      let minElapsed = false; // el gif ya estuvo visible el tiempo mínimo
+      let pageLoaded = document.readyState === 'complete'; // todo lo demás
+      let hidden = false;
+      let safetyTimer = 0;
+
+      // ---- Escudo contra toques "que atraviesan" (iPhone) ----
+      // Al elegir idioma, la lata, el disco y Book me quedan justo debajo de
+      // los botones ESP/EN. En iOS un toque puede llegar dos veces (el toque y
+      // un "click fantasma" ~300 ms después), o la persona toca otra vez
+      // mientras la pantalla blanca se desvanece. Por eso, mientras se
+      // desvanece:
+      //   - el preloader sigue encima atrapando TODOS los toques (no es inerte
+      //     ni pointer-events: none, que dejarían pasar el toque hacia abajo);
+      //   - la escena de abajo tampoco recibe toques (pointer-events: none);
+      // y todo se libera solo cuando el preloader ya se quitó del DOM, más un
+      // pequeño margen para el click fantasma.
+      const GHOST_CLICK_MS = 350;
+      const SHIELD_EVENTS = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend'];
+
+      function swallow(e: Event) {
+        if (!hidden) return; // antes de elegir idioma, los botones funcionan normal
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+      }
+
+      if (preloader) {
+        SHIELD_EVENTS.forEach((type) =>
+          preloader.addEventListener(type, swallow, { capture: true, passive: false })
+        );
+      }
+
+      function releaseScene() {
+        if (main) main.style.pointerEvents = '';
+      }
+
+      function hidePreloader() {
+        if (hidden || !preloader) return;
+        hidden = true;
+
+        // la escena de abajo no recibe toques mientras dura el fundido
+        if (main) main.style.pointerEvents = 'none';
+        // los botones ya no se pueden volver a tocar ni tabular (el toque cae
+        // en el preloader, que lo atrapa)
+        if (langPicker) langPicker.inert = true;
+
+        preloader.classList.add('pk-hidden');
+
+        let removed = false;
+        const finish = () => {
+          if (removed) return;
+          removed = true;
+          clearTimeout(fallback);
+          preloader.remove();
+          // margen para el click fantasma de iOS antes de liberar la escena
+          setTimeout(releaseScene, GHOST_CLICK_MS);
+        };
+        // Seguro por si el navegador no avisa del final de la transición
+        const fallback = setTimeout(finish, 1500);
+        preloader.addEventListener('transitionend', function onEnd(e: TransitionEvent) {
+          if (e.target !== preloader || e.propertyName !== 'opacity') return;
+          preloader.removeEventListener('transitionend', onEnd);
+          finish();
+        });
+      }
+
+      // ---- Gif de carga: pausa en blanco -> fundido -> se queda al menos un rato ----
+      const GIF_WAIT_MS = 4000; // si tarda más que esto en cargar, se muestra igual
+      const GIF_MIN_MS = 1600;  // tiempo mínimo visible (para que no parpadee)
+      const video = document.getElementById('pk-loader-video') as HTMLVideoElement | null;
+      const fallbackImg = document.getElementById('pk-loader-img') as HTMLImageElement | null;
+      let gifRevealed = false;
+
+      function revealLoader() {
+        if (gifRevealed) return;
+        gifRevealed = true;
+        if (video && !video.hidden) {
+          try { video.currentTime = 0; } catch (_) { /* aún sin metadatos */ }
+        }
+        if (loadingText) loadingText.classList.add('is-ready');
+        // Ahora sí: el video ya se ve, así que la lata 3D puede empezar a
+        // cargar (es lo más pesado y haría trabarse al video si fuera antes).
+        // Se espera un instante para que el fundido arranque limpio.
+        setTimeout(() => {
+          pkWindow.__pkGo = true;
+          window.dispatchEvent(new Event('paukiutt:go'));
+        }, 150);
+        setTimeout(() => {
+          minElapsed = true;
+          maybeShowPicker();
+        }, GIF_MIN_MS);
+      }
+
+      function useFallbackImage() {
+        if (!fallbackImg || !fallbackImg.hidden) return;
+        if (video) video.hidden = true;
+        fallbackImg.hidden = false;
+        fallbackImg.addEventListener('load', revealLoader, { once: true });
+        fallbackImg.src = fallbackImg.dataset.src || '';
+        if (fallbackImg.complete && fallbackImg.naturalWidth) revealLoader();
+      }
+
+      if (video) {
+        if (video.readyState >= 4) revealLoader();
+        video.addEventListener('canplaythrough', revealLoader, { once: true });
+        video.addEventListener('playing', revealLoader, { once: true });
+        video.addEventListener('error', useFallbackImage, { once: true });
+        const lastSource = video.querySelector('source:last-of-type');
+        if (lastSource) lastSource.addEventListener('error', useFallbackImage, { once: true });
+        video.play().catch(useFallbackImage);
+      } else {
+        useFallbackImage();
+      }
+      setTimeout(revealLoader, GIF_WAIT_MS);
+
+      function showLanguagePicker() {
+        if (pickerShown || !preloader || !langPicker) return;
+        pickerShown = true;
+        clearTimeout(safetyTimer);
+        // El gif se desvanece y, ya sin él, aparecen los botones con fundido.
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        if (loadingText) loadingText.classList.add('is-out');
+        setTimeout(() => {
+          if (loadingText) loadingText.hidden = true;
+          if (video) video.pause();
+          langPicker.hidden = false;
+        }, reduced ? 0 : 350);
+      }
+
+      // Sonido al elegir idioma (public/paukiutt-tag.mp3). Se precarga desde
+      // el inicio; el toque es un gesto del usuario, así que el navegador sí
+      // lo deja sonar.
+      const langSound = new Audio('/paukiutt-tag.mp3');
+      langSound.preload = 'auto';
+      let langChosen = false;
+
+      function chooseLanguage(lang: Lang, btn: HTMLElement) {
+        if (langChosen) return; // evita doble toque (y que suene dos veces)
+        langChosen = true;
+        btn.classList.add('is-chosen'); // respuesta visual inmediata al toque
+        try {
+          langSound.currentTime = 0;
+          langSound.play().catch(() => {});
+        } catch (_) { /* sin sonido no pasa nada */ }
+        document.documentElement.lang = lang;
+        window.dispatchEvent(new CustomEvent('paukiutt:lang', { detail: lang }));
+        // Sin inert la lata empieza su fundido de entrada (CanScene lo revisa);
+        // los toques siguen bloqueados por el escudo hasta que termine.
+        if (main) main.removeAttribute('inert');
+        hidePreloader();
+      }
+
+      function langButtonFrom(e: Event): HTMLButtonElement | null {
+        const target = e.target;
+        return target instanceof Element ? target.closest<HTMLButtonElement>('button[data-lang]') : null;
+      }
+
+      if (langPicker) {
+        // 'click' sirve igual para toque, mouse y teclado (Enter / espacio), y
+        // en iOS es el gesto que deja sonar el audio.
+        langPicker.addEventListener('click', (e) => {
+          const btn = langButtonFrom(e);
+          if (!btn) return;
+          e.preventDefault();
+          e.stopPropagation();
+          chooseLanguage(btn.dataset.lang === 'en' ? 'en' : 'es', btn);
+        });
+      }
+
+      // El gif se queda hasta que TODO terminó de cargar: el modelo 3D
+      // (CanScene) y además el evento 'load' del navegador (imágenes,
+      // fuentes, estilos y demás recursos de la página).
+      function maybeShowPicker() {
+        if (sceneDone && pageLoaded && minElapsed) showLanguagePicker();
+      }
+
+      function onScene() {
+        sceneDone = true;
+        maybeShowPicker();
+      }
+
+      // CanScene puede avisar antes de que este script se ejecute:
+      // window.__pkState guarda ese aviso.
+      if (pkWindow.__pkState) {
+        sceneDone = true;
+      } else {
+        window.addEventListener('paukiutt:ready', onScene, { once: true });
+        window.addEventListener('paukiutt:error', onScene, { once: true });
+      }
+
+      if (!pageLoaded) {
+        window.addEventListener(
+          'load',
+          () => {
+            pageLoaded = true;
+            maybeShowPicker();
+          },
+          { once: true }
+        );
+      }
+      maybeShowPicker();
+
+      // Seguro: si por lo que sea el evento nunca llega, no dejamos al
+      // usuario viendo "Cargando..." para siempre; se muestra el selector.
+      safetyTimer = window.setTimeout(showLanguagePicker, 20000);
+    </script>
+  </body>
+</html>

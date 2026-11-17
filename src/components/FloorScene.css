@@ -1,0 +1,224 @@
+/* src/components/FloorScene.css
+   Escena del suelo (la abre la lágrima 💧 del menú).
+   - entra: el suelo se abre en círculo desde la lágrima; luego los pies suben
+     y los 9 objetos "saltan" a su lugar uno tras otro.
+   - después: cada objeto flota muy despacio, cada uno a su ritmo.
+   - sale: todo se desvanece y el suelo se cierra de vuelta a la lágrima. */
+
+.pk-floor {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  overflow: hidden;
+  background: #4a4f50;
+}
+
+.pk-floor:focus {
+  outline: none;
+}
+
+/* El círculo que se abre desde la lágrima recorta todo el suelo */
+.pk-floor__panel {
+  position: absolute;
+  inset: 0;
+  clip-path: circle(var(--r) at var(--ox) var(--oy));
+  animation: pk-floor-reveal 0.75s cubic-bezier(0.65, 0, 0.25, 1) both;
+}
+
+/* Se puede mover con el dedo / arrastrando con el mouse cuando sobra imagen */
+.pk-floor__scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  cursor: grab;
+}
+
+.pk-floor__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.pk-floor__scroll.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* La escena CUBRE la pantalla: nunca más chica que ella, siempre 1919:1084.
+   --k es "cuánto mide un píxel de la imagen original" en pantalla. */
+.pk-floor__scene {
+  --sw: max(100vw, calc(100vh * 1919 / 1084));
+  position: relative;
+  width: var(--sw);
+  height: calc(var(--sw) * 1084 / 1919);
+  --k: calc(var(--sw) / 1919);
+}
+
+@supports (height: 1dvh) {
+  .pk-floor__scene {
+    --sw: max(100vw, calc(100dvh * 1919 / 1084));
+  }
+}
+
+.pk-floor__bg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.pk-floor__piece {
+  position: absolute;
+  display: block;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+
+/* Los pies suben desde abajo */
+.pk-floor__legs {
+  animation: pk-floor-legs 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) 0.7s backwards;
+}
+
+/* Los objetos saltan a su lugar uno tras otro y luego flotan. Para flotar se
+   usan `translate` y `rotate` (no `transform`), así no chocan con la entrada
+   ni con el hover. */
+.pk-floor__item {
+  animation:
+    pk-floor-pop 0.7s cubic-bezier(0.2, 1.3, 0.35, 1) calc(1.1s + var(--i) * 0.09s) backwards,
+    pk-floor-float var(--dur) ease-in-out calc(1.8s + var(--delay)) infinite alternate;
+  transition: transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1), filter 0.3s ease;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.25));
+}
+
+@media (hover: hover) {
+  .pk-floor__item:hover {
+    transform: scale(1.1) rotate(-3deg);
+    filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.35));
+  }
+}
+
+.pk-floor__item:active {
+  transform: scale(0.94);
+}
+
+.pk-floor__close {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  right: calc(env(safe-area-inset-right, 0px) + 12px);
+  z-index: 3;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 38px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  animation: pk-floor-fade 0.4s ease 0.6s backwards;
+}
+
+/* "Desliza para explorar ↔": bloque negro como los demás letreros */
+.pk-floor__hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  z-index: 3;
+  margin: 0;
+  padding: 0.3em 0.6em;
+  translate: -50% 0;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #fff;
+  background: #000;
+  pointer-events: none;
+  animation: pk-floor-fade 0.5s ease backwards;
+}
+
+/* ---------- salida ---------- */
+
+.pk-floor.is-closing {
+  pointer-events: none;
+}
+
+.pk-floor.is-closing .pk-floor__close,
+.pk-floor.is-closing .pk-floor__hint {
+  animation: pk-floor-fade-out calc(var(--out) * 0.4) ease forwards;
+}
+
+.pk-floor.is-closing .pk-floor__panel {
+  animation: pk-floor-hide var(--out) cubic-bezier(0.65, 0, 0.25, 1) forwards;
+}
+
+/* ---------- animaciones ---------- */
+
+@keyframes pk-floor-reveal {
+  from { clip-path: circle(0px at var(--ox) var(--oy)); }
+  to   { clip-path: circle(var(--r) at var(--ox) var(--oy)); }
+}
+
+@keyframes pk-floor-hide {
+  from { clip-path: circle(var(--r) at var(--ox) var(--oy)); }
+  to   { clip-path: circle(0px at var(--ox) var(--oy)); }
+}
+
+@keyframes pk-floor-legs {
+  from { opacity: 0; transform: translateY(8%); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes pk-floor-pop {
+  from { opacity: 0; transform: scale(0.3) rotate(-25deg); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes pk-floor-float {
+  from { translate: 0 0; rotate: 0deg; }
+  to {
+    translate: calc(var(--dx) * var(--k)) calc(var(--dy) * var(--k));
+    rotate: var(--rot);
+  }
+}
+
+@keyframes pk-floor-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes pk-floor-fade-out {
+  to { opacity: 0; }
+}
+
+/* ---------- reducir movimiento: sin flotar, solo fundidos ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-floor__panel,
+  .pk-floor.is-closing .pk-floor__panel {
+    clip-path: none;
+  }
+
+  .pk-floor__panel {
+    animation: pk-floor-fade 0.3s ease both;
+  }
+
+  .pk-floor.is-closing .pk-floor__panel {
+    animation: pk-floor-fade-out 0.2s ease forwards;
+  }
+
+  .pk-floor__legs,
+  .pk-floor__item {
+    animation: pk-floor-fade 0.4s ease 0.3s backwards;
+  }
+}
